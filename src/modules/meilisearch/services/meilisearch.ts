@@ -210,20 +210,28 @@ export class MeiliSearchService extends SearchUtils.AbstractSearchService {
     const indexConfig = (this.config_.settings || {})[indexKey]
 
     switch (indexConfig?.type) {
-      case SearchUtils.indexTypes.PRODUCTS:
-        return Promise.all(
+      case SearchUtils.indexTypes.PRODUCTS: {
+        const transformed = await Promise.all(
           documents.map(
             (doc) => indexConfig.transformer?.(doc, transformProduct, { ...options }) ?? transformProduct(doc, options),
           ),
         )
+        // A transformer may return null/undefined to skip a document. With an async
+        // transformer the `?? transformProduct` fallback above never fires (a Promise
+        // is always truthy), so those skips resolve to null — drop them here rather
+        // than send `null` to Meilisearch, which rejects the whole batch as malformed.
+        return transformed.filter((doc) => doc != null)
+      }
 
-      case 'categories':
-        return Promise.all(
+      case 'categories': {
+        const transformed = await Promise.all(
           documents.map(
             (doc) =>
               indexConfig.transformer?.(doc, transformCategory, { ...options }) ?? transformCategory(doc, options),
           ),
         )
+        return transformed.filter((doc) => doc != null)
+      }
 
       default:
         return documents
