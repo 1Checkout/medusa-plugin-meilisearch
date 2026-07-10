@@ -19,20 +19,25 @@ export const syncProductsStep = createStep(
 
     const allProductIds: ProductDTO[] = []
 
-    let offset = 0
+    // Keyset pagination by id (ASC). OFFSET paging re-scans and discards every
+    // preceding row on each batch (O(n²)) and is fatal on a multi-million-row
+    // catalog; seeking by `id > lastId` keeps each batch a bounded index range
+    // scan, so the full sync stays linear and completes in a predictable time.
+    let lastId: string | undefined = undefined
     let hasMore = true
 
     while (hasMore) {
       const { data: products } = await queryService.graph({
         entity: 'product',
         fields: productFields,
-        pagination: {
-          take: batchSize,
-          skip: offset,
-        },
         filters: {
           status: 'published',
           ...filters,
+          ...(lastId ? { id: { $gt: lastId } } : {}),
+        } as RemoteQueryFilters<'product'>,
+        pagination: {
+          take: batchSize,
+          order: { id: 'ASC' },
         },
       })
 
@@ -44,7 +49,7 @@ export const syncProductsStep = createStep(
       await Promise.all(productIndexes.map((index) => meilisearchService.addDocuments(index, products)))
 
       allProductIds.push(...products.map((p) => p.id))
-      offset += batchSize
+      lastId = products[products.length - 1].id
 
       if (products.length < batchSize) {
         hasMore = false
