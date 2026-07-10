@@ -45,7 +45,7 @@ export default async function meilisearchSyncHandler({ container }: SubscriberAr
     }
   }
 
-  logger.info('Starting MeiliSearch indexing...')
+  logger.info('[meili-sync] Full sync triggered — starting indexing…')
 
   try {
     const {
@@ -53,16 +53,19 @@ export default async function meilisearchSyncHandler({ container }: SubscriberAr
     } = await syncCategoriesWorkflow(container).run({
       input: {},
     })
-    logger.info(`Successfully indexed ${categoriesProcessed} categories and deleted ${categoriesDeleted} categories`)
+    logger.info(`[meili-sync] Indexed ${categoriesProcessed} categories (deleted ${categoriesDeleted}).`)
 
     const {
       result: { totalProcessed: productsProcessed, totalDeleted: productsDeleted },
     } = await syncProductsWorkflow(container).run({
       input: {},
     })
-    logger.info(`Successfully indexed ${productsProcessed} products and deleted ${productsDeleted} products`)
+    logger.info(
+      `[meili-sync] Full sync complete: indexed ${productsProcessed} products (deleted ${productsDeleted}), ` +
+        `${categoriesProcessed} categories (deleted ${categoriesDeleted}).`
+    )
   } catch (error) {
-    logger.error(error)
+    logger.error(`[meili-sync] Full sync failed: ${error}`)
     throw error
   } finally {
     if (heartbeat) {
