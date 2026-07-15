@@ -30,7 +30,7 @@ const SyncPage = () => {
     // The API runs in `server` worker-mode and cannot emit events to the worker,
     // so this requests a sync via Redis; the worker's cron starts it within ~1 min.
     mutationFn: () =>
-      sdk.client.fetch<{ message: string }>('/admin/meilisearch/request-sync', {
+      sdk.client.fetch<{ message: string }>('/admin/meilisearch/sync', {
         method: 'POST',
       }),
     onSuccess: () => {

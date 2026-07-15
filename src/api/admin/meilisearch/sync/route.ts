@@ -10,33 +10,21 @@ import { Redis } from 'ioredis'
  * the worker-only cron `meili-sync-poll` (in the host app) claims it and performs
  * the reindex on the worker.
  *
- * This mirrors the host app's /admin/meilisearch/request-sync route so the admin
- * "Sync Now" button works whether it targets this route or that one. `redisHost`
- * is returned (no credentials) so a Redis mismatch between API and worker is
- * visible.
+ * NOTE: the host app ships an app-level override at this same path (app routes
+ * take precedence over plugin routes), so in practice that one serves the
+ * request. This remains as a self-contained fallback if the override is absent.
  */
 const MEILI_SYNC_REQUEST_KEY = 'meili:sync:requested'
 
 export interface AdminSyncResponse {
   message: string
-  redisHost: string
-}
-
-function redisHost(): string {
-  try {
-    return new URL(process.env.REDIS_URL ?? '').host || 'unset'
-  } catch {
-    return 'unparseable'
-  }
 }
 
 export async function POST(_req: MedusaRequest, res: MedusaResponse<AdminSyncResponse>) {
-  const host = redisHost()
   const url = process.env.REDIS_URL
   if (!url) {
     return res.status(503).send({
       message: 'REDIS_URL is not set; cannot queue a Meilisearch sync.',
-      redisHost: host,
     })
   }
 
@@ -47,7 +35,6 @@ export async function POST(_req: MedusaRequest, res: MedusaResponse<AdminSyncRes
   } catch (e: any) {
     return res.status(503).send({
       message: `Could not queue a Meilisearch sync: ${e?.message ?? e}`,
-      redisHost: host,
     })
   } finally {
     redis.quit().catch(() => {})
@@ -55,6 +42,5 @@ export async function POST(_req: MedusaRequest, res: MedusaResponse<AdminSyncRes
 
   return res.send({
     message: 'Meilisearch sync requested. The worker will pick it up within ~1 minute.',
-    redisHost: host,
   })
 }
