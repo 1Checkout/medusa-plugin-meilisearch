@@ -183,6 +183,17 @@ export class MeiliSearchService extends SearchUtils.AbstractSearchService {
   }
 
   private async updateIndexSettings(indexKey: string, indexSettings: Record<string, any>) {
+    if (!Object.keys(indexSettings).length) {
+      return
+    }
+    try {
+      const current = await this.client_.index(indexKey).getSettings()
+      if (settingsSubsetEqual(indexSettings, current as unknown as Record<string, any>)) {
+        return
+      }
+    } catch {
+      // index may not exist yet, or settings could not be read
+    }
     return this.client_.index(indexKey).updateSettings(indexSettings)
   }
 
@@ -245,4 +256,41 @@ export class MeiliSearchService extends SearchUtils.AbstractSearchService {
   async getVectorSearchStatus() {
     return this.embedder_.getVectorSearchStatus()
   }
+}
+
+/**
+ * Settings where array order is semantically meaningful in Meilisearch
+ * (searchable attribute order sets relevance priority; ranking rules apply in
+ * order). Every other array-valued setting is compared as a set.
+ */
+const ORDER_SENSITIVE_SETTINGS = new Set(['searchableAttributes', 'rankingRules'])
+
+function canonicalizeSetting(value: unknown, orderSensitive: boolean): string {
+  if (Array.isArray(value)) {
+    const items = value.map((item) => canonicalizeSetting(item, orderSensitive))
+    if (!orderSensitive) {
+      items.sort()
+    }
+    return `[${items.join(',')}]`
+  }
+  if (value && typeof value === 'object') {
+    const entries = Object.keys(value as Record<string, unknown>)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalizeSetting((value as Record<string, unknown>)[key], orderSensitive)}`)
+    return `{${entries.join(',')}}`
+  }
+  return JSON.stringify(value) ?? 'null'
+}
+
+/**
+ * True when every key in `payload` already holds an equivalent value in
+ * `current` (Meilisearch settings updates are PATCH-semantics: only provided
+ * keys change). Unknown or unequal values compare as different, so any
+ * uncertainty results in a push rather than a silently skipped update.
+ */
+function settingsSubsetEqual(payload: Record<string, any>, current: Record<string, any>): boolean {
+  return Object.entries(payload).every(([key, value]) => {
+    const orderSensitive = ORDER_SENSITIVE_SETTINGS.has(key)
+    return canonicalizeSetting(value, orderSensitive) === canonicalizeSetting(current?.[key], orderSensitive)
+  })
 }
