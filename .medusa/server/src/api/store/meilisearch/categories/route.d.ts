@@ -11,18 +11,18 @@ export declare const StoreCategoriesSchema: z.ZodObject<{
     semanticRatio: z.ZodOptional<z.ZodDefault<z.ZodNumber>>;
 }, "strip", z.ZodTypeAny, {
     language?: string | undefined;
-    offset?: number | undefined;
-    limit?: number | undefined;
     semanticSearch?: boolean | undefined;
     semanticRatio?: number | undefined;
+    offset?: number | undefined;
+    limit?: number | undefined;
     query?: string | undefined;
     fields?: string | undefined;
 }, {
     language?: string | undefined;
-    offset?: number | undefined;
-    limit?: number | undefined;
     semanticSearch?: boolean | undefined;
     semanticRatio?: number | undefined;
+    offset?: number | undefined;
+    limit?: number | undefined;
     query?: string | undefined;
     fields?: string | undefined;
 }>;

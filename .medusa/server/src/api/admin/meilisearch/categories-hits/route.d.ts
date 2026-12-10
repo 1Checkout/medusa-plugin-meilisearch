@@ -9,19 +9,19 @@ export declare const AdminSearchCategoriesSchema: z.ZodObject<{
     semanticSearch: z.ZodDefault<z.ZodBoolean>;
     semanticRatio: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    offset: number;
-    limit: number;
     semanticSearch: boolean;
     semanticRatio: number;
+    offset: number;
+    limit: number;
     query: string;
     language?: string | undefined;
 }, {
     query: string;
     language?: string | undefined;
-    offset?: number | undefined;
-    limit?: number | undefined;
     semanticSearch?: boolean | undefined;
     semanticRatio?: number | undefined;
+    offset?: number | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminSearchCategoriesParams = z.infer<typeof AdminSearchCategoriesSchema>;
 export type AdminCategoriesHitsResponse = SearchResponse & {
