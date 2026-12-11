@@ -1,5 +1,5 @@
 import { createStep, StepResponse } from '@medusajs/workflows-sdk'
-import { SearchUtils } from '@medusajs/utils'
+import * as SearchUtils from '../../modules/meilisearch/utils/search'
 import { MEILISEARCH_MODULE, MeiliSearchService } from '../../modules/meilisearch'
 
 type StepInput = {

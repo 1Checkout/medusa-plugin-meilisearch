@@ -1,6 +1,6 @@
 import { DocumentsDeletionQuery, DocumentsIds, MeiliSearch } from 'meilisearch'
 import { SearchTypes } from '@medusajs/types'
-import { SearchUtils } from '@medusajs/utils'
+import * as SearchUtils from '../utils/search'
 import { meilisearchErrorCodes, MeilisearchPluginOptions } from '../types'
 import { MeiliSearchEmbedder } from '../utils/embedder'
 import { transformProduct, transformCategory, TransformOptions } from '../utils/transformer'
